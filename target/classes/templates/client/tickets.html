@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="kk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Менің билеттерім - Үлкен Театр</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .tickets-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+        .tickets-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 2rem;
+        }
+        .tickets-table th,
+        .tickets-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .tickets-table th {
+            background: #1a1a2e;
+            color: white;
+            font-weight: bold;
+        }
+        .tickets-table tr:hover {
+            background: #f5f5f5;
+        }
+        .btn-cancel {
+            padding: 0.5rem 1rem;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-cancel:hover {
+            background: #c82333;
+        }
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">Үлкен Театр</h1>
+            <nav>
+                <a href="/">Басты бет</a>
+                <a href="/client/tickets">Менің билеттерім</a>
+                <a href="/logout">Шығу</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="tickets-container">
+            <h2>Менің билеттерім</h2>
+            
+            <div style="margin-bottom: 2rem; padding: 1rem; background: #f9f9f9; border-radius: 4px;">
+                <form method="get" action="/client/tickets" style="display: flex; gap: 1rem; align-items: end;">
+                    <div style="flex: 1;">
+                        <label for="email" style="display: block; margin-bottom: 0.5rem; font-weight: bold;">Электрондық поштаңызды енгізіңіз:</label>
+                        <input type="email" 
+                               id="email" 
+                               name="email" 
+                               th:value="${email != null ? email : param.email}"
+                               placeholder="email@example.com" 
+                               required
+                               style="width: 100%; padding: 0.75rem; border: 2px solid #ddd; border-radius: 4px;">
+                    </div>
+                    <button type="submit" class="btn-book" style="padding: 0.75rem 1.5rem;">Көру</button>
+                </form>
+            </div>
+
+            <div th:if="${param.success == 'cancelled'}" class="success-message">
+                Билет сәтті күшін жойды!
+            </div>
+
+            <div th:if="${param.error == 'notfound'}" class="error-message">
+                Билет табылмады немесе сізде оны күшін жоюға құқық жоқ.
+            </div>
+
+            <table class="tickets-table" th:if="${tickets != null and !tickets.isEmpty()}">
+                <thead>
+                    <tr>
+                        <th>Билет нөмірі</th>
+                        <th>Қойылым</th>
+                        <th>Күні</th>
+                        <th>Уақыты</th>
+                        <th>Орын</th>
+                        <th>Бағасы</th>
+                        <th>Әрекет</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="ticket : ${tickets}">
+                        <td th:text="${ticket.ticketNumber}">TKT-12345678</td>
+                        <td th:text="${ticket.performanceTitle}">Қойылым</td>
+                        <td th:text="${ticket.date}">2024-12-15</td>
+                        <td th:text="${ticket.time}">19:00</td>
+                        <td th:text="${ticket.seatNumber}">A1</td>
+                        <td th:text="${'$' + #numbers.formatDecimal(ticket.price, 0, 2)}">$200.00</td>
+                        <td>
+                            <a th:href="@{'/client/tickets/' + ${ticket.ticketNumber} + '/print?email=' + ${email}}" 
+                               class="btn-print" 
+                               target="_blank"
+                               style="padding: 0.5rem 1rem; background: #28a745; color: white; text-decoration: none; border-radius: 4px; margin-right: 0.5rem;">Басып шығару</a>
+                            <form th:action="@{'/client/tickets/' + ${ticket.id} + '/cancel'}" method="post" style="display: inline;">
+                                <input type="hidden" name="email" th:value="${email}">
+                                <button type="submit" class="btn-cancel" onclick="return confirm('Билетті күшін жоюға сенімдісіз бе?')">Күшін жою</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div th:if="${tickets == null or tickets.isEmpty()}" style="text-align: center; padding: 3rem;">
+                <p style="font-size: 1.2rem; color: #666;">Сізде әлі билет жоқ.</p>
+                <a href="/" class="btn-book" style="margin-top: 1rem; display: inline-block;">Билет сатып алу</a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Үлкен Театр. Барлық құқықтар қорғалған.</p>
+        </div>
+    </footer>
+</body>
+</html>
+
+
+
+

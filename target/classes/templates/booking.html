@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="kk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${performance.title} + ' - Брондау'">Брондау</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <script th:inline="javascript">
+        const showId = /*[[${performance.id}]]*/ '';
+    </script>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">SADU Театр</h1>
+            <nav>
+                <a href="/">Басты бет</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="booking-header">
+                <h2 th:text="${performance.title}">Қойылым атауы</h2>
+                <p th:text="${performance.description}">Қойылым сипаттамасы</p>
+            </div>
+
+            <form th:action="@{'/performance/' + ${performance.id} + '/book'}" 
+                  th:object="${bookingRequest}" 
+                  method="post" 
+                  class="booking-form"
+                  id="bookingForm">
+                
+                <div class="form-section">
+                    <h3>1. Күнді таңдаңыз</h3>
+                    <div class="date-options">
+                        <label th:each="date : ${performance.dates}" class="date-option">
+                            <input type="radio" th:value="${date}" th:field="*{date}" required>
+                            <span th:text="${date}">2025-12-15</span>
+                        </label>
+                    </div>
+                    <div th:if="${#fields.hasErrors('date')}" class="error" th:errors="*{date}">Күн қатесі</div>
+                </div>
+
+                <div class="form-section">
+                    <h3>2. Уақытты таңдаңыз</h3>
+                    <div class="time-options">
+                        <label th:each="time : ${performance.times}" class="time-option">
+                            <input type="radio" th:value="${time}" th:field="*{time}" required>
+                            <span th:text="${time}">19:00</span>
+                        </label>
+                    </div>
+                    <div th:if="${#fields.hasErrors('time')}" class="error" th:errors="*{time}">Уақыт қатесі</div>
+                </div>
+
+                <div class="form-section">
+                    <h3>3. Орындарды таңдаңыз </h3>
+                    <p class="seat-info">VIP орындар (сахнаға жақын) қымбат. Сахнадан алыс орындар арзанырақ. Бірнеше билет сатып алу үшін бірнеше орын таңдаңыз.</p>
+                    <div class="seat-grid">
+                        <label th:each="seat : ${performance.seats}" 
+                               class="seat-option" 
+                               th:data-seat-label="${seat.label}">
+                            <input type="checkbox" 
+                                   th:value="${seat.id}" 
+                                   name="seatIds"
+                                   th:data-seat-label="${seat.label}">
+                            <div class="seat-card">
+                                <span class="seat-label" th:text="${seat.label}">A1</span>
+                                <span class="seat-category" th:text="${seat.category.name}">VIP</span>
+                                <span class="seat-price" th:text="${'$' + #numbers.formatDecimal(seat.price, 0, 2)}">$200.00</span>
+                            </div>
+                        </label>
+                    </div>
+                    <div id="selected-seats-info" style="margin-top: 1rem; font-weight: bold; color: #1a1a2e;"></div>
+                    <div th:if="${#fields.hasErrors('seatIds')}" class="error" th:errors="*{seatIds}">Орын қатесі</div>
+                </div>
+
+                <div class="form-section">
+                    <h3>4. Сіздің ақпаратыңыз</h3>
+                    <div class="form-group">
+                        <label for="fullName">Толық аты-жөні *</label>
+                        <input type="text" 
+                               id="fullName" 
+                               th:field="*{fullName}" 
+                               placeholder="Толық аты-жөніңізді енгізіңіз"
+                               required>
+                        <div th:if="${#fields.hasErrors('fullName')}" class="error" th:errors="*{fullName}">Аты-жөн қатесі</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Телефон нөмірі *</label>
+                        <input type="tel" 
+                               id="phone" 
+                               th:field="*{phone}" 
+                               placeholder="Телефон нөміріңізді енгізіңіз"
+                               required>
+                        <div th:if="${#fields.hasErrors('phone')}" class="error" th:errors="*{phone}">Телефон қатесі</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Электрондық пошта *</label>
+                        <input type="email" 
+                               id="email" 
+                               th:field="*{email}" 
+                               placeholder="Электрондық поштаңызды енгізіңіз"
+                               required>
+                        <div th:if="${#fields.hasErrors('email')}" class="error" th:errors="*{email}">Электрондық пошта қатесі</div>
+                    </div>
+                </div>
+
+                <div th:if="${error}" class="error-message" th:text="${error}">Қате хабарламасы</div>
+
+                <button type="submit" class="btn-submit" onclick="return validateSeats()">Брондауды аяқтау</button>
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 SADU Театр. Барлық құқықтар қорғалған.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Function to fetch and disable taken seats
+        function updateSeatAvailability() {
+            const dateInput = document.querySelector('input[name="date"]:checked');
+            const timeInput = document.querySelector('input[name="time"]:checked');
+            
+            if (!dateInput || !timeInput) {
+                // Reset all seats to available if date/time not selected
+                document.querySelectorAll('.seat-option').forEach(option => {
+                    const input = option.querySelector('input[type="checkbox"]');
+                    const label = option.querySelector('.seat-label').textContent;
+                    input.disabled = false;
+                    option.classList.remove('seat-unavailable');
+                });
+                updateSelectedSeatsInfo();
+                return;
+            }
+            
+            const date = dateInput.value;
+            const time = timeInput.value;
+            
+            // Fetch taken seats from API
+            fetch(`/api/shows/${showId}/taken-seats?date=${date}&time=${time}`)
+                .then(response => response.json())
+                .then(data => {
+                    const takenSeats = data.takenSeats || [];
+                    
+                    // Update seat availability
+                    document.querySelectorAll('.seat-option').forEach(option => {
+                        const input = option.querySelector('input[type="checkbox"]');
+                        const label = option.querySelector('.seat-label').textContent;
+                        
+                        if (takenSeats.includes(label)) {
+                            input.disabled = true;
+                            option.classList.add('seat-unavailable');
+                            // Uncheck if this seat was selected
+                            if (input.checked) {
+                                input.checked = false;
+                            }
+                        } else {
+                            input.disabled = false;
+                            option.classList.remove('seat-unavailable');
+                        }
+                    });
+                    updateSelectedSeatsInfo();
+                })
+                .catch(error => {
+                    console.error('Error fetching taken seats:', error);
+                });
+        }
+        
+        // Function to update selected seats info
+        function updateSelectedSeatsInfo() {
+            const checkboxes = document.querySelectorAll('input[name="seatIds"]:checked');
+            const infoDiv = document.getElementById('selected-seats-info');
+            if (checkboxes.length > 0) {
+                const seats = Array.from(checkboxes).map(cb => {
+                    const label = cb.closest('.seat-option').querySelector('.seat-label').textContent;
+                    const price = cb.closest('.seat-option').querySelector('.seat-price').textContent;
+                    return label + ' (' + price + ')';
+                }).join(', ');
+                infoDiv.textContent = 'Таңдалған орындар: ' + seats + ' | Барлығы: ' + checkboxes.length;
+            } else {
+                infoDiv.textContent = '';
+            }
+        }
+        
+        // Function to validate at least one seat is selected
+        function validateSeats() {
+            const checkboxes = document.querySelectorAll('input[name="seatIds"]:checked');
+            if (checkboxes.length === 0) {
+                alert('Кем дегенде бір орын таңдаңыз!');
+                return false;
+            }
+            return true;
+        }
+        
+        // Add event listeners to date and time inputs
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('input[name="date"]').forEach(input => {
+                input.addEventListener('change', updateSeatAvailability);
+            });
+            
+            document.querySelectorAll('input[name="time"]').forEach(input => {
+                input.addEventListener('change', updateSeatAvailability);
+            });
+            
+            // Add event listeners to seat checkboxes
+            document.querySelectorAll('input[name="seatIds"]').forEach(input => {
+                input.addEventListener('change', updateSelectedSeatsInfo);
+            });
+            
+            // Initial check
+            updateSeatAvailability();
+        });
+    </script>
+</body>
+</html>

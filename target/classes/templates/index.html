@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="kk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SADU Театр - Қош келдіңіз</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">SADU Театр</h1>
+            <nav>
+                <a href="/">Басты бет</a>
+                <a href="/admin/tickets" sec:authorize="hasRole('ADMIN')">Админ</a>
+                <a href="/client/tickets">Менің билеттерім</a>
+                <a href="/login/admin" sec:authorize="!hasRole('ADMIN')">Админге кіру</a>
+                <a href="/logout" sec:authorize="isAuthenticated()">Шығу</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container">
+                <h2>SADU Театрға қош келдіңіз</h2>
+                <p class="intro-text">
+                    Біздің тарихи сахнада тірі өнердің ғажабын сезініңіз.
+                    Шекспирдің классикалық туындыларынан бастап заманауи мюзиклдерге дейін –
+                    біз театр әлемінің ең үздік қойылымдарын сізбен қауыштырамыз.
+                    Өнер мен эмоцияға толы ұмытылмас кештің бір бөлігі болыңыз.
+
+                </p>
+            </div>
+        </section>
+
+        <section class="performances-section">
+            <div class="container">
+                <h2>Ағымдағы қойылымдар</h2>
+                <div class="performances-grid" th:if="${performances != null and !performances.isEmpty()}">
+                    <div class="performance-card" th:each="performance : ${performances}">
+                        <img th:src="${performance.imageUrl}" th:alt="${performance.title}" class="performance-image">
+                        <div class="performance-content">
+                            <h3 th:text="${performance.title}">Қойылым атауы</h3>
+                            <p th:text="${performance.description}">Қойылым сипаттамасы</p>
+                            <a th:href="@{'/performance/' + ${performance.id}}" class="btn-book">Билет сатып алу</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 SADU Театр. Барлық құқықтар қорғалған.</p>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="kk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ - Барлық билеттер</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .admin-container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .tickets-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .tickets-table th,
+        .tickets-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .tickets-table th {
+            background: #1a1a2e;
+            color: white;
+            font-weight: bold;
+        }
+        .tickets-table tr:hover {
+            background: #f5f5f5;
+        }
+        .btn-back {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            background: #1a1a2e;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+        .stat-label {
+            color: #666;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">SADU Театр - Админ</h1>
+            <nav>
+                <a href="/">Басты бет</a>
+                <a href="/admin/tickets">Барлық билеттер</a>
+                <a href="/logout">Шығу</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="admin-container">
+            <div class="admin-header">
+                <h2>Сатып алынған барлық билеттер</h2>
+                <a href="/" class="btn-back">← Басты бетке оралу</a>
+            </div>
+
+            <div class="stats" th:if="${tickets != null}">
+                <div class="stat-card">
+                    <div class="stat-value" th:text="${tickets.size()}">0</div>
+                    <div class="stat-label">Барлығы билеттер</div>
+                </div>
+            </div>
+
+            <table class="tickets-table" th:if="${tickets != null and !tickets.isEmpty()}">
+                <thead>
+                    <tr>
+                        <th>Билет нөмірі</th>
+                        <th>Қойылым</th>
+                        <th>Күні</th>
+                        <th>Уақыты</th>
+                        <th>Орын</th>
+                        <th>Бағасы</th>
+                        <th>Клиент аты-жөні</th>
+                        <th>Телефон</th>
+                        <th>Электрондық пошта</th>
+                        <th>Брондалған уақыты</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="ticket : ${tickets}">
+                        <td th:text="${ticket.ticketNumber}">TKT-12345678</td>
+                        <td th:text="${ticket.performanceTitle}">Қойылым</td>
+                        <td th:text="${ticket.date}">2025-12-15</td>
+                        <td th:text="${ticket.time}">19:00</td>
+                        <td th:text="${ticket.seatNumber}">A1</td>
+                        <td th:text="${'$' + #numbers.formatDecimal(ticket.price, 0, 2)}">$200.00</td>
+                        <td th:text="${ticket.fullName}">Аты-жөні</td>
+                        <td th:text="${ticket.phone}">+7 700 123 4567</td>
+                        <td th:text="${ticket.email}">email@example.com</td>
+                        <td th:text="${#temporals.format(ticket.createdAt, 'yyyy-MM-dd HH:mm')}">2025-12-15 10:30</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div th:if="${tickets == null or tickets.isEmpty()}" style="text-align: center; padding: 3rem;">
+                <p style="font-size: 1.2rem; color: #666;">Әлі ешқандай билет сатып алынған жоқ.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 SADU Театр. Барлық құқықтар қорғалған.</p>
+        </div>
+    </footer>
+</body>
+</html>

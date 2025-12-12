@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="kk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Төлем - SADU Театр</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .payment-container {
+            max-width: 600px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .payment-summary {
+            background: #f9f9f9;
+            padding: 1.5rem;
+            border-radius: 4px;
+            margin-bottom: 2rem;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+        }
+        .summary-total {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1a1a2e;
+            border-top: 2px solid #1a1a2e;
+            padding-top: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .payment-methods {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .payment-method {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .payment-method:hover {
+            border-color: #1a1a2e;
+        }
+        .payment-method input[type="radio"]:checked ~ label,
+        .payment-method.selected {
+            background: #1a1a2e;
+            color: white;
+            border-color: #1a1a2e;
+        }
+        .payment-method input[type="radio"] {
+            display: none;
+        }
+        .payment-method label {
+            display: block;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 0;
+        }
+        .card-form {
+            display: none;
+        }
+        .card-form.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">SADU Театр</h1>
+            <nav>
+                <a href="/">Басты бет</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="payment-container">
+                <h2>Төлем</h2>
+                
+                <div class="payment-summary" th:if="${performance != null and bookingRequest != null}">
+                    <h3>Төлем қорытындысы</h3>
+                    <div class="summary-row">
+                        <span>Қойылым:</span>
+                        <span th:text="${performance.title}">Қойылым</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Күні:</span>
+                        <span th:text="${bookingRequest.date}">2025-12-15</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Уақыты:</span>
+                        <span th:text="${bookingRequest.time}">19:00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Билеттер саны:</span>
+                        <span th:text="${bookingRequest.seatIds != null ? #arrays.length(bookingRequest.seatIds) : 0}">1</span>
+                    </div>
+                    <div class="summary-row summary-total">
+                        <span>Жалпы сома:</span>
+                        <span th:text="${'$' + #numbers.formatDecimal(totalAmount, 0, 2)}">$200.00</span>
+                    </div>
+                </div>
+
+                <form th:action="@{/payment/process}" th:object="${paymentRequest}" method="post">
+                    <div class="form-section">
+                        <h3>Төлем әдісін таңдаңыз</h3>
+                        <div class="payment-methods">
+                            <div class="payment-method">
+                                <input type="radio" id="card" name="paymentMethod" value="CARD" th:field="*{paymentMethod}" required>
+                                <label for="card">Банк картасы</label>
+                            </div>
+                            <div class="payment-method">
+                                <input type="radio" id="cash" name="paymentMethod" value="CASH" th:field="*{paymentMethod}">
+                                <label for="cash">Қолма-қол ақша</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-form" id="cardForm">
+                        <div class="form-section">
+                            <h3>Карта мәліметтері</h3>
+                            
+                            <div class="form-group">
+                                <label for="cardNumber">Карта нөмірі *</label>
+                                <input type="text" 
+                                       id="cardNumber" 
+                                       th:field="*{cardNumber}" 
+                                       placeholder="1234 5678 9012 3456"
+                                       maxlength="16"
+                                       pattern="[0-9]{16}">
+                                <div th:if="${#fields.hasErrors('cardNumber')}" class="error" th:errors="*{cardNumber}">Карта нөмірі қатесі</div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="cardHolderName">Карта иесінің аты *</label>
+                                <input type="text" 
+                                       id="cardHolderName" 
+                                       th:field="*{cardHolderName}" 
+                                       placeholder="Аты-жөні">
+                                <div th:if="${#fields.hasErrors('cardHolderName')}" class="error" th:errors="*{cardHolderName}">Аты-жөн қатесі</div>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div class="form-group">
+                                    <label for="expiryDate">Мерзімі (АА/ЖЖ) *</label>
+                                    <input type="text" 
+                                           id="expiryDate" 
+                                           th:field="*{expiryDate}" 
+                                           placeholder="12/25"
+                                           maxlength="5"
+                                           pattern="[0-9]{2}/[0-9]{2}">
+                                    <div th:if="${#fields.hasErrors('expiryDate')}" class="error" th:errors="*{expiryDate}">Мерзімі қатесі</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="cvv">CVV *</label>
+                                    <input type="text" 
+                                           id="cvv" 
+                                           th:field="*{cvv}" 
+                                           placeholder="123"
+                                           maxlength="3"
+                                           pattern="[0-9]{3}">
+                                    <div th:if="${#fields.hasErrors('cvv')}" class="error" th:errors="*{cvv}">CVV қатесі</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${error}" class="error-message" th:text="${error}">Қате хабарламасы</div>
+
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <a href="javascript:history.back()" class="btn-home" style="flex: 1; text-align: center;">Артқа</a>
+                        <button type="submit" class="btn-submit" style="flex: 1;">Төлеу</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 SADU Театр. Барлық құқықтар қорғалған.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const cardRadio = document.getElementById('card');
+            const cashRadio = document.getElementById('cash');
+            const cardForm = document.getElementById('cardForm');
+            
+            function toggleCardForm() {
+                const cardMethod = cardRadio.closest('.payment-method');
+                const cashMethod = cashRadio.closest('.payment-method');
+                
+                if (cardRadio.checked) {
+                    cardForm.classList.add('active');
+                    cardMethod.classList.add('selected');
+                    cashMethod.classList.remove('selected');
+                    // Make card fields required
+                    const cardNumber = document.getElementById('cardNumber');
+                    const cardHolderName = document.getElementById('cardHolderName');
+                    const expiryDate = document.getElementById('expiryDate');
+                    const cvv = document.getElementById('cvv');
+                    
+                    if (cardNumber) cardNumber.required = true;
+                    if (cardHolderName) cardHolderName.required = true;
+                    if (expiryDate) expiryDate.required = true;
+                    if (cvv) cvv.required = true;
+                } else {
+                    cardForm.classList.remove('active');
+                    cardMethod.classList.remove('selected');
+                    cashMethod.classList.add('selected');
+                    // Remove required from card fields
+                    const cardNumber = document.getElementById('cardNumber');
+                    const cardHolderName = document.getElementById('cardHolderName');
+                    const expiryDate = document.getElementById('expiryDate');
+                    const cvv = document.getElementById('cvv');
+                    
+                    if (cardNumber) {
+                        cardNumber.required = false;
+                        cardNumber.value = '';
+                    }
+                    if (cardHolderName) {
+                        cardHolderName.required = false;
+                        cardHolderName.value = '';
+                    }
+                    if (expiryDate) {
+                        expiryDate.required = false;
+                        expiryDate.value = '';
+                    }
+                    if (cvv) {
+                        cvv.required = false;
+                        cvv.value = '';
+                    }
+                }
+            }
+            
+            // Add form validation before submit
+            const form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (cashRadio.checked) {
+                        // Clear card fields if cash is selected
+                        const cardNumber = document.getElementById('cardNumber');
+                        const cardHolderName = document.getElementById('cardHolderName');
+                        const expiryDate = document.getElementById('expiryDate');
+                        const cvv = document.getElementById('cvv');
+                        
+                        if (cardNumber) cardNumber.value = '';
+                        if (cardHolderName) cardHolderName.value = '';
+                        if (expiryDate) expiryDate.value = '';
+                        if (cvv) cvv.value = '';
+                    }
+                });
+            }
+            
+            cardRadio.addEventListener('change', toggleCardForm);
+            cashRadio.addEventListener('change', toggleCardForm);
+            
+            // Format card number input
+            const cardNumberInput = document.getElementById('cardNumber');
+            if (cardNumberInput) {
+                cardNumberInput.addEventListener('input', function(e) {
+                    e.target.value = e.target.value.replace(/\D/g, '');
+                });
+            }
+            
+            // Format expiry date input
+            const expiryInput = document.getElementById('expiryDate');
+            if (expiryInput) {
+                expiryInput.addEventListener('input', function(e) {
+                    let value = e.target.value.replace(/\D/g, '');
+                    if (value.length >= 2) {
+                        value = value.substring(0, 2) + '/' + value.substring(2, 4);
+                    }
+                    e.target.value = value;
+                });
+            }
+            
+            // Format CVV input
+            const cvvInput = document.getElementById('cvv');
+            if (cvvInput) {
+                cvvInput.addEventListener('input', function(e) {
+                    e.target.value = e.target.value.replace(/\D/g, '');
+                });
+            }
+            
+            // Initial check
+            toggleCardForm();
+        });
+    </script>
+</body>
+</html>
+

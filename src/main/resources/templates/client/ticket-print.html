@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="kk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Билет - Үлкен Театр</title>
+    <style>
+        @media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+        }
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: #f5f5f5;
+        }
+        .ticket {
+            background: white;
+            border: 3px solid #1a1a2e;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .ticket-header {
+            text-align: center;
+            border-bottom: 3px solid #1a1a2e;
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+        }
+        .ticket-header h1 {
+            margin: 0;
+            font-size: 2rem;
+            color: #1a1a2e;
+        }
+        .ticket-header h2 {
+            margin: 0.5rem 0 0 0;
+            font-size: 1.5rem;
+            color: #666;
+        }
+        .ticket-body {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .ticket-field {
+            padding: 0.75rem;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+        .ticket-field strong {
+            display: block;
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        .ticket-field .value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+        .ticket-number {
+            text-align: center;
+            padding: 1rem;
+            background: #1a1a2e;
+            color: white;
+            border-radius: 4px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        .btn-print {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            background: #1a1a2e;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 4px;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="ticket" th:if="${ticket != null}">
+        <div class="ticket-header">
+            <h1>ҮЛКЕН ТЕАТР</h1>
+            <h2 th:text="${ticket.performanceTitle}">Қойылым атауы</h2>
+        </div>
+        
+        <div class="ticket-number" th:text="${ticket.ticketNumber}">TKT-12345678</div>
+        
+        <div class="ticket-body">
+            <div class="ticket-field">
+                <strong>Күні</strong>
+                <div class="value" th:text="${ticket.date}">2024-12-15</div>
+            </div>
+            <div class="ticket-field">
+                <strong>Уақыты</strong>
+                <div class="value" th:text="${ticket.time}">19:00</div>
+            </div>
+            <div class="ticket-field">
+                <strong>Орын</strong>
+                <div class="value" th:text="${ticket.seatNumber}">A1</div>
+            </div>
+            <div class="ticket-field">
+                <strong>Бағасы</strong>
+                <div class="value" th:text="${'$' + #numbers.formatDecimal(ticket.price, 0, 2)}">$200.00</div>
+            </div>
+            <div class="ticket-field" style="grid-column: 1 / -1;">
+                <strong>Аты-жөні</strong>
+                <div class="value" th:text="${ticket.fullName}">Аты-жөні</div>
+            </div>
+        </div>
+        
+        <div style="text-align: center; color: #666; font-size: 0.9rem; margin-top: 1rem;">
+            <p>Билетті сақтаңыз және қойылым күні келтіруіңізді сұраймыз</p>
+        </div>
+    </div>
+    
+    <a href="javascript:window.print()" class="btn-print no-print">Билетті басып шығару</a>
+</body>
+</html>
+
